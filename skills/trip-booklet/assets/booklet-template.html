@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>◯◯旅行のしおり</title>
+<!--
+  旅のしおりのひな形。複製して中身を書き換える。
+  - 外部のCSS・フォント・画像・スクリプトは読み込まない（1ファイルで開けるようにする）
+  - 画像は scripts/photos.py embed で作った data URI を src に入れる
+  - 例の文と数字は架空のもの。すべて置き換える
+-->
+<style>
+:root{
+  --bg:#f4f7f9; --surface:#fff; --ink:#122230; --muted:#5b7183; --line:#dde5ea;
+  --main:#1b4f72; --accent:#e2622c; --sub:#2b8a8f; --warn-bg:#fdf1e7;
+  --radius:12px;
+  --f-display:"Hiragino Maru Gothic ProN","ヒラギノ丸ゴ ProN","BIZ UDPGothic",sans-serif;
+  --f-body:"Hiragino Sans","ヒラギノ角ゴシック","BIZ UDPGothic",Meiryo,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0e1820; --surface:#15232e; --ink:#e7eef3; --muted:#9db0bf; --line:#263b4a;
+    --main:#7fb6dc; --accent:#f58b52; --sub:#55bcc0; --warn-bg:#2a2016;
+    color-scheme:dark;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.75;-webkit-text-size-adjust:100%}
+.wrap{max-width:840px;margin:0 auto;padding:32px max(16px,env(safe-area-inset-right,0px)) 64px max(16px,env(safe-area-inset-left,0px))}
+h1,h2,h3{font-family:var(--f-display);margin:0;line-height:1.4}
+p{margin:0}
+a{color:var(--main)}
+
+/* 表紙 */
+.head{display:flex;flex-direction:column;gap:10px;padding-bottom:24px;border-bottom:3px solid var(--main)}
+.kicker{font-size:.78rem;letter-spacing:.14em;color:var(--accent);font-weight:700}
+h1{font-size:clamp(1.6rem,5.5vw,2.3rem);color:var(--main)}
+.dates{font-size:1.05rem;font-weight:500;font-variant-numeric:tabular-nums}
+.head-note{font-size:.9rem;color:var(--muted)}
+.cover{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:var(--radius);margin-top:16px}
+.ph{display:grid;place-items:center;border:2px dashed var(--line);color:var(--muted);font-size:.8rem;background:var(--surface)}
+
+/* 予約の要点 */
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;margin:24px 0 0}
+.fact{background:var(--surface);padding:14px 16px;min-width:0}
+.fact dt{font-size:.72rem;letter-spacing:.08em;color:var(--muted);font-weight:700}
+.fact dd{margin:2px 0 0;font-weight:500;font-variant-numeric:tabular-nums;word-break:break-word}
+
+/* 大事なお知らせ */
+.pin{margin-top:20px;padding:14px 16px;border-radius:var(--radius);background:var(--warn-bg);font-size:.93rem}
+.pin b{display:block;color:var(--accent)}
+
+section{margin-top:52px}
+h2{font-size:1.3rem;color:var(--main);display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+h2 .sub{font-size:.85rem;font-weight:400;color:var(--muted);font-family:var(--f-body)}
+h3{font-size:1.05rem;margin-top:24px}
+.lead{margin-top:10px;color:var(--muted);font-size:.93rem}
+
+/* 日ごとの流れ：時刻を左、予定を右に積む */
+.tl{margin-top:20px;display:flex;flex-direction:column}
+.slot{display:grid;grid-template-columns:4.6rem 1fr;gap:0 14px;padding-block:14px;border-top:1px solid var(--line);min-width:0}
+.slot:first-child{border-top:none}
+.time{font-family:var(--f-display);font-weight:700;font-variant-numeric:tabular-nums;font-size:1.02rem;color:var(--main)}
+.slot-body{display:flex;flex-direction:column;gap:7px;min-width:0}
+.act{font-weight:500}
+.act small{display:block;font-weight:400;font-size:.86rem;color:var(--muted);margin-top:2px}
+/* 子どもごとの行。人数ぶん .k1 .k2 ... を使う */
+.kid{display:flex;gap:9px;font-size:.88rem;padding:7px 11px;border-radius:9px;background:var(--surface);border-left:3px solid var(--line)}
+.kid.k1{border-left-color:var(--accent)}
+.kid.k2{border-left-color:var(--sub)}
+.kid b{flex:none;font-family:var(--f-display)}
+
+/* 写真の枠。旅行前は .ph（撮影リスト）、旅行後は img に替える */
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-top:16px}
+.shot{margin:0;min-width:0}
+.shot img,.shot .ph{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px}
+.shot .ph{display:grid;place-items:center}
+.shot figcaption{font-size:.82rem;margin-top:5px}
+.shot figcaption .t{font-weight:700;color:var(--main);font-variant-numeric:tabular-nums;margin-right:4px}
+
+/* カード（宿・遊べるところ） */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;min-width:0}
+.card img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;margin-bottom:8px}
+.card h3{margin:0 0 4px;font-size:1rem}
+.card p{font-size:.88rem}
+
+/* 表 */
+.tbl{width:100%;border-collapse:collapse;margin-top:16px;font-size:.88rem;background:var(--surface);border-radius:var(--radius);overflow:hidden}
+.tbl th,.tbl td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.tbl th{font-size:.76rem;color:var(--muted);white-space:nowrap}
+.tbl td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tbl tr.total td{font-weight:700}
+.scroll{overflow-x:auto}
+
+/* やること・分からないこと */
+.todo,.unknown{margin:12px 0 0;padding-left:1.4em}
+.todo li,.unknown li{margin-top:6px}
+.tag{display:inline-block;font-size:.72rem;padding:0 7px;border-radius:99px;border:1px solid currentColor;margin-right:6px;color:var(--muted)}
+.tag.done{color:var(--sub)}
+.tag.todo{color:var(--accent)}
+
+.src{font-size:.8rem;color:var(--muted);word-break:break-all}
+.src li{margin-top:4px}
+.privacy{margin-top:40px;font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="head">
+  <p class="kicker">旅のしおり</p>
+  <h1>◯◯温泉で1泊2日</h1>
+  <p class="dates">2027年1月15日（金）〜16日（土）</p>
+  <p class="head-note">大人2人・子ども2人（2歳・0歳）。最終更新 2026年12月10日（木）</p>
+  <div class="ph cover" data-slot="cover">表紙の写真の枠</div>
+</header>
+
+<dl class="facts">
+  <div class="fact"><dt>宿</dt><dd>◯◯ホテル（予約済み）<br>チェックイン 15:00／アウト 11:00</dd></div>
+  <div class="fact"><dt>行き</dt><dd>◯◯駅 9:05発 → ◯◯駅 10:40着<br>特急◯◯号 3号車（手配済み）</dd></div>
+  <div class="fact"><dt>帰り</dt><dd>◯◯駅 14:55発 → ◯◯駅 16:40着<br>（未手配。発売は乗車日の1か月前から）</dd></div>
+  <div class="fact"><dt>宿の電話</dt><dd>000-000-0000</dd></div>
+</dl>
+
+<div class="pin">
+  <b>当日いちばん大事なこと</b>
+  帰りの特急は全席指定です。紙のきっぷを持って行くのを忘れずに。
+</div>
+
+<!-- ============ 1日目 ============ -->
+<section>
+  <h2>1月15日（金）<span class="sub">移動と、着いてからの半日</span></h2>
+  <p class="lead">長男の昼寝（12:30〜15:00）はチェックインの15:00より前に始まるので、荷物を宿に預けたあと、ベビーカーで寝かせながら駅前を歩きます。</p>
+  <div class="tl">
+    <div class="slot">
+      <div class="time">8:30</div>
+      <div class="slot-body">
+        <div class="act">家を出る → ◯◯駅
+          <small>◯◯線 8:42発（各駅停車・◯◯行）、◯◯駅 8:55着、3番線。5分おきなので、1本遅れても8:47発がある</small>
+        </div>
+        <div class="kid k2"><b>次男</b><span>8:45のミルクは駅のホームで。お湯は魔法瓶に入れて持つ</span></div>
+      </div>
+    </div>
+    <div class="slot">
+      <div class="time">9:05</div>
+      <div class="slot-body">
+        <div class="act">特急◯◯号に乗る
+          <small>車内販売はない（公式の車内設備のページに記載なし）。飲み物と朝ごはんは前日に買っておく</small>
+        </div>
+        <div class="kid k1"><b>長男</b><span>シールブックとぬいぐるみ。音の出るおもちゃは出さない</span></div>
+      </div>
+    </div>
+  </div>
+
+  <h3>この日に撮る写真</h3>
+  <div class="shots">
+    <figure class="shot"><div class="ph" data-slot="d1-1">撮影の枠</div><figcaption><span class="t">9:00</span>ホームで特急と長男</figcaption></figure>
+    <figure class="shot"><div class="ph" data-slot="d1-2">撮影の枠</div><figcaption><span class="t">11:00</span>ホテルの外観を全員で</figcaption></figure>
+    <!-- 1日8枠が目安。data-slot は d1-1〜d1-8、d2-1〜 のように資料全体で重ならないIDにする。
+         旅行後は scripts/photos.py place で枠が次の形の <img> に替わる。キャプションは手で書き換える
+    <figure class="shot"><img data-slot="d1-2" src="data:image/jpeg;base64,..." alt="ホテルの前で4人" style="object-position:50% 20%"><figcaption><span class="t">11:12</span>ホテルの前で4人（写真）</figcaption></figure>
+    -->
+  </div>
+</section>
+
+<!-- 2日目以降は上の section を複製して日付と中身を替える -->
+
+<!-- ============ 宿 ============ -->
+<section>
+  <h2>泊まる部屋と、寝る場所</h2>
+  <div class="cards">
+    <div class="card">
+      <h3>和洋室（45㎡）</h3>
+      <p>ベッド2台（幅は公式に記載なし。電話で確かめる）、和室に布団。ベビーベッドの貸し出しは在庫制（公式のよくある質問）</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 移動の手配 ============ -->
+<section>
+  <h2>移動の手配</h2>
+  <div class="scroll">
+  <table class="tbl">
+    <thead><tr><th>区間</th><th>便</th><th>きっぷ</th><th>状態</th></tr></thead>
+    <tbody>
+      <tr><td>行き ◯◯→◯◯</td><td>特急◯◯号 9:05発</td><td>特急券は公式アプリで購入。乗車券は交通系IC</td><td>済み</td></tr>
+      <tr><td>帰り ◯◯→◯◯</td><td>特急◯◯号 14:55発</td><td>駅の窓口で購入。子どもはひざの上なら無料か、鉄道会社の規則で確かめる</td><td>まだ</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<!-- ============ 持ち物と車内の過ごしかた ============ -->
+<section>
+  <h2>持ち物と、車内の過ごしかた</h2>
+  <div class="cards">
+    <div class="card">
+      <h3>忘れやすいもの</h3>
+      <p>帰りの紙のきっぷ、魔法瓶のお湯、子どもの保険証</p>
+    </div>
+    <div class="card">
+      <h3>長男が飽きたとき</h3>
+      <p>シールブック、小さいぬいぐるみ。音の出るものと、細かい部品が外れるものは持たない</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ お金 ============ -->
+<section>
+  <h2>かかるお金の見込み<span class="sub">旅行後は「かかったお金」に書き換える</span></h2>
+  <div class="scroll">
+  <table class="tbl">
+    <thead><tr><th>費目</th><th>内容</th><th>金額</th><th>出どころ</th></tr></thead>
+    <tbody>
+      <tr><td>宿</td><td>4名1泊・朝夕食付</td><td class="num">30,000円</td><td>予約確認メール</td></tr>
+      <tr><td>特急券（行き）</td><td>大人2名</td><td class="num">2,000円</td><td>公式の料金表から計算</td></tr>
+      <tr><td>おみやげ</td><td></td><td class="num">未確定</td><td>カードの明細待ち。小計に入れない</td></tr>
+      <tr class="total"><td colspan="2">分かっている分の小計</td><td class="num">32,000円</td><td></td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<!-- ============ やること ============ -->
+<section>
+  <h2>出発前にやること</h2>
+  <ul class="todo">
+    <li><span class="tag done">済み</span>宿の予約</li>
+    <li><span class="tag todo">まだ</span>帰りの特急券を買う（12月16日（水）10:00から発売）</li>
+    <li><span class="tag todo">まだ</span>宿に電話して聞く：ベッドの幅、ベビーベッドの在庫、おむつの子が大浴場に入れるか</li>
+  </ul>
+</section>
+
+<section>
+  <h2>まだ分かっていないこと</h2>
+  <ul class="unknown">
+    <li>ベッドの幅（公式に記載なし → 宿に電話）</li>
+  </ul>
+</section>
+
+<section>
+  <h2>出典</h2>
+  <ol class="src">
+    <li>◯◯ホテル 公式サイト「客室」 https://example.com/rooms （2027-01-05 確認）</li>
+  </ol>
+</section>
+
+<p class="privacy">このしおりには家族の予定と写真が入っています。SNSや公開ページには載せないでください。</p>
+
+</div>
+</body>
+</html>

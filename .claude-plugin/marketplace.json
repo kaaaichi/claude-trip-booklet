@@ -1,0 +1,14 @@
+{
+  "name": "claude-trip-booklet",
+  "description": "旅行のしおりを Claude Code と作るスキルを配布するマーケットプレイス",
+  "owner": {
+    "name": "kaaaichi"
+  },
+  "plugins": [
+    {
+      "name": "trip-booklet",
+      "source": "./",
+      "description": "旅行のしおりを Claude Code と作り、旅行後は記録に書き換えるスキル"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "name": "trip-booklet",
+  "description": "家族や友人との旅行のしおりを Claude Code と作るスキル。子連れの制約を聞き取り、公式サイトと時刻表で調べ、スマホで見る1ファイルのHTMLにまとめる。旅行後は同じしおりを写真と実際の時刻で記録に書き換える。",
+  "author": {
+    "name": "kaaaichi"
+  },
+  "repository": "https://github.com/kaaaichi/claude-trip-booklet",
+  "license": "MIT",
+  "keywords": [
+    "travel",
+    "itinerary",
+    "family",
+    "booklet"
+  ]
+}
