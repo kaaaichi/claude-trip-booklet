@@ -7,8 +7,9 @@
       出どころが「不明」のものは、時刻を本文に使わない。
 
   python3 photos.py place <しおり.html> <枠のID> <写真> [--alt 説明] [--position "50% 20%"]
-      しおりの中の data-slot="<枠のID>" の要素（撮影の枠か、前に入れた写真）を、
-      縮小した写真の <img> に置き換えて上書き保存する。写真のデータは画面に出さない。
+      しおりの中の <img data-editable-image="<枠のID>">（写真の枠か、前に入れた写真）の
+      画像を、縮小した写真に替えて上書き保存する。クラスなどほかの属性は残す。
+      表紙（class に cover を含む枠）は横1280pxにする。写真のデータは画面に出さない。
 
   python3 photos.py embed <写真> [--width 640] [--quality 75]
       縮小した JPEG の data URI を標準出力に書く（place が使えないときだけ）。
@@ -195,28 +196,33 @@ def cmd_place(booklet, slot, photo, alt, position, width, quality):
         return f"\x00COMMENT{len(comments) - 1}\x00"
 
     doc = re.sub(r"<!--.*?-->", stash, doc, flags=re.S)
-    q = re.escape(slot)
-    patterns = [
-        re.compile(r'<div\b[^>]*\bdata-slot="' + q + r'"[^>]*>.*?</div>', re.S),
-        re.compile(r'<img\b[^>]*\bdata-slot="' + q + r'"[^>]*>'),
-    ]
-    hits = [(p, len(p.findall(doc))) for p in patterns]
-    total = sum(n for _, n in hits)
-    if total == 0:
-        fail(f'data-slot="{slot}" の枠が見つかりません')
-    if total > 1:
-        fail(f'data-slot="{slot}" の枠が{total}個あります。IDを重ならないようにしてください')
+    pat = re.compile(r'<img\b[^>]*\bdata-editable-image="' + re.escape(slot) + r'"[^>]*>')
+    found = pat.findall(doc)
+    if not found:
+        fail(f'data-editable-image="{slot}" の写真の枠が見つかりません')
+    if len(found) > 1:
+        fail(f'data-editable-image="{slot}" の枠が{len(found)}個あります。IDを重ならないようにしてください')
+    old = found[0]
+    # 表紙のように全面に出す枠は、横幅を1280pxにして粗く見えないようにする
+    if re.search(r'\bclass="[^"]*\bcover', old):
+        width = max(width, 1280)
     uri, n, (w, h) = data_uri(photo, width, quality)
-    style = f' style="object-position:{html.escape(position)}"' if position else ""
-    for p, cnt in hits:
-        if cnt:
-            old = p.search(doc).group(0)
-            # 元の要素のクラス（cover など）を引き継ぐ。撮影の枠を表す ph は外す
-            m = re.search(r'\bclass="([^"]*)"', old.split(">", 1)[0])
-            classes = [c for c in (m.group(1).split() if m else []) if c != "ph"]
-            cls = f' class="{" ".join(classes)}"' if classes else ""
-            tag = f'<img data-slot="{slot}"{cls} src="{uri}" alt="{html.escape(alt or "")}"{style}>'
-            doc = p.sub(lambda _m: tag, doc, count=1)
+    tag = re.sub(r'\bsrc="[^"]*"', lambda _m: f'src="{uri}"', old, count=1)
+    alt_attr = f'alt="{html.escape(alt or "", quote=True)}"'
+    tag = re.sub(r'\balt="[^"]*"', lambda _m: alt_attr, tag, count=1) if re.search(r'\balt="', tag) \
+        else tag.replace("<img", f"<img {alt_attr}", 1)
+    # 見える位置（object-position）だけを入れ替え、ほかの style は残す
+    sm = re.search(r'\bstyle="([^"]*)"', tag)
+    rules = [r.strip() for r in (sm.group(1).split(";") if sm else []) if r.strip()]
+    rules = [r for r in rules if not r.lower().startswith("object-position")]
+    if position:
+        rules.append(f"object-position:{html.escape(position, quote=True)}")
+    style = f'style="{";".join(rules)}"' if rules else ""
+    if sm:
+        tag = tag.replace(sm.group(0), style).replace("  ", " ")
+    elif style:
+        tag = tag.replace("<img", f"<img {style}", 1)
+    doc = doc.replace(old, tag, 1)
     doc = re.sub(r"\x00COMMENT(\d+)\x00", lambda m: comments[int(m.group(1))], doc)
     with open(booklet, "w", encoding="utf-8") as f:
         f.write(doc)
