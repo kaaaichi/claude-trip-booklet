@@ -54,7 +54,7 @@ Claude Code は次の順に進め、段階ごとに確認を求めます。
 
 - Claude Code
 - Python 3
-- 旅行のあとに写真を入れるとき：[Pillow](https://pypi.org/project/pillow/)（`python3 -m pip install pillow`）。写真の縮小と、位置情報などのメタデータの削除に使います。macOS では、Pillow で開けない HEIC を `sips` で変換します
+- しおりに写真を入れるとき（旅行前の公式サイトの写真と、旅行後の写真）：[Pillow](https://pypi.org/project/pillow/)（`python3 -m pip install pillow`）。写真の縮小と、位置情報などのメタデータの削除に使います。macOS では、Pillow で開けない HEIC を `sips` で変換します
 - あると便利なもの：[ExifTool](https://exiftool.org/)。HEIC と動画の撮影時刻を読むのに使います。無いと JPEG の撮影時刻だけを読みます
 
 ## しおりを人に見せるとき
